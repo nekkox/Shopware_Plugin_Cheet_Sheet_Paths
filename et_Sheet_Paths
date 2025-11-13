@@ -1,0 +1,392 @@
+Config File:
+php bin/console plugin:create EmizentechPlugin
+
+------------------------
+
+Shopware 6 Plugin In Adding Config Settings:
+
+custom/plugins/EmizentechPlugin/src/Resources/config/config.xml
+
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/shopware/platform/master/src/Core/System/SystemConfig/Schema/config.xsd">
+    <card>
+        <title>EmizentechPlugin settings</title>
+
+    </card>
+</config>
+
+----------------------------
+
+
+Shopware 6 Plugin In Adding Service Settings:
+
+src/Service/EmizentechService.php
+
+<?php
+
+namespace EmizentechPlugin\Service;
+
+class EmizentechService
+{
+    public function emizentechMethod ($variable)
+    {
+        var_dump($variable);
+    }
+}
+
+In File:
+src/Resources/config/services.xml
+
+<?xml version="1.0" ?>
+
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+
+    <services>
+
+        <service id="EmizentechPlugin\Service\EmizentechService">
+
+        </service>
+
+    </services>
+</container>
+
+-------------------------
+
+
+Event Subscriber
+src/Subscriber/Subscriber.php
+
+<?php
+
+namespace EmizentechPlugin\Subscriber;
+
+use Shopware\Storefront\Page\Checkout\Cart\CheckoutCartPageLoadedEvent;
+use Shopware\Storefront\Page\Checkout\Confirm\CheckoutConfirmPageLoadedEvent;
+use Shopware\Storefront\Page\Product\ProductPageLoadedEvent;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+
+class Subscriber implements EventSubscriberInterface
+{
+    public static function getSubscribedEvents(): array
+    {
+        return [
+            ProductPageLoadedEvent::class => 'onProductPageLoaded',
+            CheckoutCartPageLoadedEvent::class  => 'onCheckoutPageLoaded',
+            CheckoutConfirmPageLoadedEvent::class => 'onCheckoutConfirmPageLoaded'
+        ];
+    }
+
+    /**
+     * Handles the stuff, that happens on the product detail page
+     *
+     * @param ProductPageLoadedEvent $event
+     */
+    public function onProductPageLoaded (ProductPageLoadedEvent $event)
+    {
+        //do something when the product detail page loads
+    }
+
+    /**
+     * Calls onCheckoutPagesRefresh for handling stuff in all checkout pages
+     *
+     * @param CheckoutConfirmPageLoadedEvent $event
+     */
+    public function onCheckoutConfirmPageLoaded(CheckoutConfirmPageLoadedEvent $event) : void
+    {
+        $this->onCheckoutPagesRefresh($event);
+    }
+
+    /**
+     * Calls onCheckoutPagesRefresh for handling stuff in all checkout pages
+     *
+     * @param CheckoutCartPageLoadedEvent $event
+     */
+    public function onCheckoutPageLoaded(CheckoutCartPageLoadedEvent $event) : void
+    {
+        $this->onCheckoutPagesRefresh($event);
+    }
+
+    /**
+     * Handles the stuff, that happens in both checkout pages
+     *
+     * @param CheckoutCartPageLoadedEvent|CheckoutConfirmPageLoadedEvent $event
+     */
+    private function onCheckoutPagesRefresh ($event)
+    {
+        //do something in the checkout
+    }
+}
+
+
+
+In File: 
+services.xml
+
+<service id="EmizentechPlugin\Subscriber\Subscriber">
+            <argument type="service" id="Symfony\Contracts\EventDispatcher\EventDispatcherInterface"/>
+            <tag name="kernel.event_subscriber"/>
+</service>
+
+
+---------------------------------
+
+backend Controller extends Symfony\Bundle\FrameworkBundle\Controller\AbstractController
+storefront Controller extends class Shopware\Storefront\Controller\StorefrontController
+
+src/Storefront/Controller/EmizentechController.php
+
+<?php
+
+namespace EmizentechPlugin\Storefront\Controller;
+
+use Shopware\Core\Framework\Routing\Annotation\RouteScope;
+use Shopware\Core\System\SalesChannel\SalesChannelContext;
+use Shopware\Storefront\Controller\StorefrontController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Annotation\Route;
+
+/**
+ * @RouteScope(scopes={"storefront"})
+ */
+class EmizentechController extends StorefrontController
+{
+    /**
+     * @Route("/Emizentech", name="frontend.Emizentechplugin.Emizentech", methods={"GET"})
+     */
+    public function showPage(Request $request, SalesChannelContext $context): Response
+    {
+        return $this->renderStorefront('@EmizentechPlugin/storefront/page/Emizentech/index.html.twig', [
+            'customParameter' => 'Custom parameter value'
+        ]);
+    }
+}
+
+in File:
+ /src/Resources/config/routes.xml
+
+<?xml version="1.0" encoding="UTF-8" ?>
+<routes xmlns="http://symfony.com/schema/routing"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://symfony.com/schema/routing
+        https://symfony.com/schema/routing/routing-1.0.xsd">
+    <import resource="../../Storefront/Controller/**/*Controller.php" type="annotation" />
+</routes>
+
+make sure that the controller is registered in the system, it is made public, and has the dependency injection container set to it
+
+
+In File: services.xml
+
+<service id="EmizentechPlugin\Storefront\Controller\EmizentechController" public="true">
+            <call method="setContainer">
+                <argument type="service" id="service_container"/>
+            </call>
+        </service>
+
+
+twig template
+ src/Resources/views/storefront/page/emizentech/index.html.twig
+
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+{% block base_content %}
+    <h1>Emizentech controller works!</h1>
+    {{ dump() }}
+{% endblock %}
+
+
+-------------------------------
+
+Migration
+
+php bin/console database:create-migration -p EmizentechPlugin –name EmizentechEntity
+
+
+create a PHP file such as this in the src/Migration directory within our plugin:
+
+
+<?php declare(strict_types=1);
+
+namespace EmizentechPlugin\Migration;
+
+use Doctrine\DBAL\Connection;
+use Shopware\Core\Framework\Migration\MigrationStep;
+
+class Migration1621430431EmizentechEntity extends MigrationStep
+{
+    public function getCreationTimestamp(): int
+    {
+        return 1621430431;
+    }
+
+    public function update(Connection $connection): void
+    {
+
+        $connection->executeUpdate("
+            CREATE TABLE IF NOT EXISTS `emizentech_table` (
+                `id` BINARY ( 16 ) NOT NULL,
+                `name` VARCHAR ( 255 ) NOT NULL COMMENT 'Name',
+                `custom_fields` json DEFAULT NULL,
+                `created_at` datetime(3) NOT NULL,
+                `updated_at` datetime(3) DEFAULT NULL,
+                PRIMARY KEY ( `id` )
+            ) ENGINE = INNODB DEFAULT CHARSET = utf8;
+        ");
+
+    }
+
+    public function updateDestructive(Connection $connection): void
+    {
+        // implement update destructive
+    }
+}
+
+
+This migration will be executed in the background when you will install your plugin. So, make sure you remove or edit it before you install your plugin because every migration will be executed just once!
+
+
+Now go to admin Settings > System > Plugins and install plugin After installation click on activate:
+Through the command line let’s check whether this plugin is working or not:
+
+php bin/console emizentechplugin:emizentechcommand
+
+
+-----------------------------
+
+
+Adding An Entity
+
+
+create the entity definition first
+This is where you will want to put the name of your table. The same name will be used when you will use the table as a repository.
+
+
+Creating a subdirectory “EmizentechPlugin/src/Core/Content/EmizentechEntity” and create Entity definition file EmizentechEntityDefinition.php
+
+
+
+<?php declare(strict_types=1);
+namespace EmizentechPlugin\Core\Content\EmizentechEntity;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\CreatedAtField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\UpdatedAtField;
+use Shopware\Core\Framework\DataAbstractionLayer\EntityDefinition;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\CustomFields;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\IdField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\StringField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\PrimaryKey;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\Required;
+use Shopware\Core\Framework\DataAbstractionLayer\FieldCollection;
+class EmizentechEntityDefinition extends EntityDefinition
+{
+    public const ENTITY_NAME = 'Emizentech_table';
+
+    public function getEntityName(): string
+    {
+        return self::ENTITY_NAME;
+    }
+
+    public function getCollectionClass(): string
+    {
+        return EmizentechEntityCollection::class;
+    }
+
+    public function getEntityClass(): string
+    {
+        return EmizentechEntity::class;
+    }
+
+    protected function defineFields(): FieldCollection
+    {
+        return new FieldCollection([
+            (new IdField('id', 'id'))->addFlags(new PrimaryKey(), new Required()),
+            new StringField('name', 'name'),
+            new CustomFields('custom_fields', 'customFields'),
+            new CreatedAtField(),
+            new UpdatedAtField()
+        ]);
+    }
+}
+
+
+
+Create An Entity EmizentechEntity.php:
+Entity contains the setters and getters for its fields.
+
+<?php declare(strict_types=1);
+namespace EmizentechPlugin\Core\Content\EmizentechEntity;
+use Shopware\Core\Framework\DataAbstractionLayer\Entity;
+use Shopware\Core\Framework\DataAbstractionLayer\EntityIdTrait;
+class EmizentechEntity extends Entity
+{
+    use EntityIdTrait;
+    /**
+     * @var string
+     */
+    protected $name;
+    /**
+     * @var array|null
+     */
+    protected $customFields;
+    public function getName(): string
+    {
+        return $this->name;
+    }
+    public function setName(string $name): void
+    {
+        $this->name = $name;
+    }
+    public function getCustomFields(): ?array
+    {
+        return $this->customFields;
+    }
+    public function setCustomFields(?array $customFields): void
+    {
+        $this->customFields = $customFields;
+    }
+}
+
+
+Create an Entity collection file name called EmizentechEntityCollection.php:
+Entity collection is the most simple of the three but, is the most important one.
+
+<?php declare(strict_types=1);
+namespace EmizentechPlugin\Core\Content\EmizentechEntity;
+use Shopware\Core\Framework\DataAbstractionLayer\EntityCollection;
+/**
+ * @method void              add(EmizentechEntity $entity)
+ * @method void              set(string $key, EmizentechEntity $entity)
+ * @method EmizentechEntity[]    getIterator()
+ * @method EmizentechEntity[]    getElements()
+ * @method EmizentechEntity|null get(string $key)
+ * @method EmizentechEntity|null first()
+ * @method EmizentechEntity|null last()
+ */
+class EmizentechEntityCollection extends EntityCollection
+{
+    protected function getExpectedClass(): string
+    {
+        return EmizentechEntity::class;
+    }
+}
+
+
+Entity Registration:
+The last thing we need to do if we want our new entity to work, is to register it in the services.xml file:
+
+
+<service id="EmizentechPlugin\Core\Content\EmizentechEntity\EmizentechEntityDefinition">
+    <tag name="shopware.entity.definition" entity="Emizentech_table" />
+</service>
+
+
+
+
+
+
+
+
+
+
